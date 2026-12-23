@@ -408,9 +408,43 @@ export function createFileCapabilityPanel(options) {
   itemMeta.className = 'file-capability-item-meta';
   const pathRow = documentRef.createElement('div');
   pathRow.className = 'file-capability-path-row';
-  const pathText = documentRef.createElement('code');
+  const pathText = documentRef.createElement(previewOnly ? 'input' : 'code');
   pathText.className = 'file-capability-path';
-  pathText.textContent = 'Select a local file or folder in As you Go.';
+  let displayedPath = '';
+  function setDisplayedPath(value) {
+    displayedPath = value;
+    if (previewOnly) {
+      if (documentRef.activeElement !== pathText) pathText.value = value;
+    }
+    else pathText.textContent = value;
+  }
+  if (previewOnly) {
+    pathText.type = 'text';
+    pathText.placeholder = 'Paste a file path…';
+    pathText.setAttribute('aria-label', 'Preview file path');
+    pathText.spellcheck = false;
+    pathText.addEventListener('input', () => pathText.setCustomValidity(''));
+    pathText.addEventListener('focus', () => pathText.select());
+    pathText.addEventListener('blur', () => {
+      pathText.value = displayedPath;
+      pathText.setCustomValidity('');
+    });
+    pathText.addEventListener('keydown', (event) => {
+      if (event.isComposing || !['Enter', 'Escape'].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === 'Escape') { pathText.blur(); return; }
+      const target = pathText.value.trim().replace(/^"(.*)"$/, '$1');
+      if (!isAbsoluteWindowsPath(target)) {
+        pathText.setCustomValidity('Enter a full Windows file or folder path.');
+        pathText.reportValidity();
+        return;
+      }
+      pathText.blur();
+      void inspectPath(target, { shortcutId: null, path: target, name: basename(target) });
+      options.onPathEntered?.(target, basename(target));
+    });
+  } else setDisplayedPath('Select a local file or folder in As you Go.');
   const copyPathButton = createButton(documentRef, 'Copy path', 'file-capability-icon-button');
   copyPathButton.hidden = true;
   setButtonSvg(documentRef, copyPathButton, 'Copy path', ['M6.5 6.5h8v8h-8z', 'M4 11.5H3.5A1.5 1.5 0 0 1 2 10V3.5A1.5 1.5 0 0 1 3.5 2H10A1.5 1.5 0 0 1 11.5 3.5V4']);
@@ -1387,7 +1421,7 @@ export function createFileCapabilityPanel(options) {
     renameRow.hidden = true;
     itemTitle.textContent = source.name || url;
     itemMeta.textContent = previewOnly ? 'Web preview' : 'Web browser';
-    pathText.textContent = url;
+    setDisplayedPath(url);
     copyPathButton.hidden = false;
     revealButton.hidden = true;
     openTabButton.hidden = true;
@@ -2054,7 +2088,7 @@ export function createFileCapabilityPanel(options) {
 
   function renderEmptySelection() {
       // Invalidate a preview still opening too, or a hosted HTML/PDF view lands after the clear and stays.
-      if (previewOnly) { clearPreview(); ++state.inspectGeneration; state.inspectedPath = null; itemTitle.textContent = ''; itemMeta.textContent = ''; pathText.textContent = 'Select an item to preview.'; return; }
+      if (previewOnly) { clearPreview(); ++state.inspectGeneration; state.inspectedPath = null; itemTitle.textContent = ''; itemMeta.textContent = ''; setDisplayedPath(''); return; }
       // The native host retains the active peer across previews and restart.
       // Resume that peer without opening or selecting a Chrome tab.
       if (nativeWindowTabs.hasWindows()) {
@@ -2120,7 +2154,7 @@ export function createFileCapabilityPanel(options) {
     state.officeEligible = false;
     updateOfficeButtons();
     itemMeta.textContent = 'Loading…';
-    pathText.textContent = displayPath(target);
+    setDisplayedPath(displayPath(target));
     copyPathButton.hidden = false;
     revealButton.hidden = REMOTE_ROOT.test(target);
     openTabButton.hidden = state.fullPage || !state.expanded;
@@ -2628,6 +2662,10 @@ export function createFileCapabilityPanel(options) {
     replaceNativeTabs(){nativeLayoutManaged=true;stopChromeLayout();nativeWindowTabs.destroy();},
     element: panel,
     header,
+    currentPreviewFile: () => state.inspectedPath ? {
+      path: state.inspectedPath,
+      name: itemTitle.textContent || basename(state.inspectedPath),
+    } : null,
     setDocumentTabs: tabs => nativeWindowTabs.setDocumentTabs(tabs),
     restoreWindows: () => nativeWindowTabs.restoreCurrent?.(),
     syncSelection,

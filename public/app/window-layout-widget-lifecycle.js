@@ -29,13 +29,11 @@ export function createWindowLayoutWidgetLifecycle({
     if (detachmentMode() === 'detached'
       || isReadOnly()) return;
     await ensureLayout();
-    // Every layout is a native widget by default. Only layouts explicitly
-    // middle-clicked into the AYG pill tray stay docked across startup.
-    const docked = new Set(getState().windowLayoutPillIds ?? []);
+    // Always open every active window layout as a native widget on startup
+    // so Alt+Q always has a live widget to summon.
     const layouts = (getState().windowLayouts ?? []).filter((layout) =>
       layout.binned !== true
         && !layout.bin
-        && !docked.has(layout.id)
         && itemsIn(getState(), layout.parentId).some((candidate) => candidate.id === layout.id));
     // Writer handoff can happen when a new AYG tab opens. Reconcile widgets
     // without activating every existing native window and disturbing taskbar

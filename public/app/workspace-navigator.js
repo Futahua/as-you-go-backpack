@@ -199,8 +199,11 @@ function uniquePaths(paths) {
   return out;
 }
 
-export function navigatorSelectedPaths({ mode, selected, selectedIds, resolvePaths }) {
-  if (mode === 'machine') return uniquePaths(selected?.path ? [selected.path] : []);
+export function navigatorSelectedPaths({ mode, selected, machineSelected, selectedIds, resolvePaths }) {
+  if (mode === 'machine') {
+    const multi = [...(machineSelected || [])].filter(Boolean);
+    return uniquePaths(multi.length ? multi : (selected?.path ? [selected.path] : []));
+  }
   if (typeof resolvePaths !== 'function') return [];
   return uniquePaths(resolvePaths([...(selectedIds || [])]));
 }
@@ -2059,6 +2062,7 @@ export function createWorkspaceNavigator(o) {
     const paths=navigatorSelectedPaths({
       mode:s.mode,
       selected:s.selected,
+      machineSelected:s.machineSelected,
       selectedIds:o.getSession().selected,
       resolvePaths:o.nativeDragPaths,
     });

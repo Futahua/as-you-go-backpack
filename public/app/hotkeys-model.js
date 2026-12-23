@@ -100,7 +100,7 @@ const BASE_ACTIONS = [
     label: 'Copy selected paths',
     group: 'Workspace',
     scope: HOTKEY_SCOPE_WORKSPACE,
-    defaults: ['Ctrl+Shift+S'],
+    defaults: ['Ctrl+Shift+C', 'Ctrl+Shift+S'],
   },
   {
     id: 'workspace.cut',

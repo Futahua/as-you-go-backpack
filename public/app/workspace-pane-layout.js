@@ -55,7 +55,10 @@ export function installWorkspacePaneLayout({externalWindows=false,document,host,
   };
   retryRestore.addEventListener('click',()=>{if(restoreRetry)win.clearTimeout(restoreRetry);restoreRetry=0;restorePanes();});
   win.addEventListener('pagehide',()=>{if(restoreRetry)win.clearTimeout(restoreRetry);restoreRetry=0;},{once:true});
-  const preview=createFileCapabilityPanel({document,host,previewOnly:true,setStatus});
+  const preview=createFileCapabilityPanel({document,host,previewOnly:true,setStatus,onPathEntered(path,name){
+    lastSelection={mode:'single',item:{path,name}};
+    pin.disabled=false;
+  }});
   const pinned=createFileCapabilityPanel({document,host,previewOnly:true,setStatus});
   preview.element.classList.add('workspace-follow-preview');pinned.element.classList.add('workspace-pinned-preview');
   preview.setExpanded(true);pinned.setExpanded(true);pinned.element.hidden=true;
@@ -67,7 +70,7 @@ export function installWorkspacePaneLayout({externalWindows=false,document,host,
   const windowsToggle=externalWindows?null:toggle('Windows',()=>{settings.windows=!settings.windows;commit();schedule();});
   const pin=toggle('Pin preview',()=>{
     if(lastSelection?.mode==='web'){openNativeLink(lastSelection);return;}
-    const item=lastSelection?.mode==='single'?lastSelection.item:null;
+    const item=preview.currentPreviewFile();
     if(!item?.path)return;
     if(typeof host.pinPreview==='function'){
       void host.pinPreview({path:item.path,name:item.name||item.path.split(/[\\/]/).pop()}).catch(error=>setStatus(error.message));return;
@@ -77,7 +80,7 @@ export function installWorkspacePaneLayout({externalWindows=false,document,host,
     selectPinned(tab);
   });
   pin.textContent='';pin.title='Pin preview';pin.setAttribute('aria-label','Pin preview');pin.classList.add('preview-pin','file-capability-icon-button');pin.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3h6l-1 7 4 4v2H6v-2l4-4zM12 16v6"/></svg>';preview.header.append(pin);
-  const resolvePreviewDrag=installPreviewPinDrag({pin,getItem:()=>lastSelection?.mode==='single'?lastSelection.item:null,createId:()=>win.crypto.randomUUID()});
+  const resolvePreviewDrag=installPreviewPinDrag({pin,getItem:preview.currentPreviewFile,createId:()=>win.crypto.randomUUID()});
   const leftHeader=left.querySelector('.workspace-navigator-header');
   const actions=document.createElement('div');actions.className='workspace-left-actions';
   const graphActions=document.createElement('div');graphActions.className='workspace-graph-actions';

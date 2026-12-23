@@ -2189,12 +2189,9 @@ const windowLayoutWidgetChannelWorkspace = createWindowLayoutWidgetChannelWorksp
   applyCommand: async (layoutId, command) => {
     if (windowLayoutDetachment.isReadOnly()) return { ok: false, error: 'read-only' };
     if (command.kind === 'dock-widget-to-pill') {
-      const next = setWindowLayoutPill(state, layoutId, true);
-      if (next !== state && !(await store.commit(next))) return { ok: false, error: 'dock persistence failed' };
+      // Never dock into the pill tray across restarts; just minimize/hide the widget so Alt+Q keeps working.
       const minimized = await host.widgetMinimize(layoutId).catch(() => null);
       if (!minimized || minimized.ok !== true) {
-        const restored = setWindowLayoutPill(state, layoutId, false);
-        if (restored !== state) await store.commit(restored);
         return { ok: false, error: 'widget minimize failed' };
       }
       if (detachedWidgets.delete(layoutId)) render();

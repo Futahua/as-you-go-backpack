@@ -280,6 +280,15 @@ body:has(.native-chrome-layout) .workspace.file-capability-docked.file-capabilit
   white-space: nowrap;
 }
 
+input.file-capability-path {
+  border: 1px solid transparent;
+  font-family: ui-monospace, monospace;
+}
+
+input.file-capability-path:focus {
+  border-color: currentColor;
+}
+
 .file-capability-icon-button {
   flex: 0 0 auto;
   width: 28px;

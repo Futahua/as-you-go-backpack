@@ -11,7 +11,6 @@ export function installPreviewPinDrag({pin,getItem,createId}) {
     pending={id:createId(),path:item.path,name:item.name||item.path.split(/[\\\\/]/).pop()};
     event.dataTransfer.effectAllowed='copyMove';
     event.dataTransfer.setData(PREVIEW_TAB_MIME,pending.id);
-    event.stopPropagation();
   });
   pin.addEventListener('dragend',()=>{pending=null;});
   return id=>pending?.id===id?{...pending}:null;
