@@ -158,6 +158,7 @@ export function installCoordinatedWindowSlices({document,host,root,pagePanels=nu
       }
       if(operation==='pane-window-reorder'&&snapshot.compactGroup)return {ok:true};if(operation==='pane-window-reorder')return command('reorder',{groupId:groupFor(data.tabId),tabId:data.tabId,beforeId:data.beforeId});
       if(operation==='pane-window-detach')return command('detach',{tabId:data.tabId});
+      if(operation==='pane-window-toggle-panels')return command('toggle-panels',{groupId:data.groupId||group.id});
       if(operation==='pane-window-attach'){
         const current=snapshot.groups.find(g=>g.id===group.id),selected=current?.tabs.find(t=>t.id===current.selected&&t.kind==='dormant');
         if(selected){const result=await host.fileCapability('pane-window-replace',{bindingId:data.bindingId,tabId:selected.id});if(result.snapshot)accept(result.snapshot);return result;}
@@ -332,8 +333,8 @@ export function installCoordinatedWindowSlices({document,host,root,pagePanels=nu
         if(!ready?.ok)throw new Error(ready?.error||ready?.message||'Files and Preview could not be restored');
         const groups=ready.snapshot?.groups||[];
         for(const tab of protectedTabs){const matches=groups.flatMap(g=>g.tabs).filter(t=>t.id===ref(tab.id));
-          if(matches.length!==1||matches[0].kind!=='document')
-            throw new Error('Files and Preview must each appear once in the native layout.');}
+          if(matches.length>1||(matches.length===1&&matches[0].kind!=='document'))
+            throw new Error('Files and Preview must each appear at most once in the native layout.');}
       }
       mounted=true;root.replaceNativeTabs();root.element.classList.add('window-slices-root');accept(ready.snapshot);
       onOuterEdge(snapshot.viewport);onActive();schedule();})();

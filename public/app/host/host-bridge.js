@@ -274,7 +274,7 @@ export function createHostBridge(window) {
     if ('picker' in event.data) {
       const action = event.data.picker?.action;
       task.resolve({
-        action: action === 'select' || action === 'remove' || action === 'close' || action === 'terminate' || action === 'direct-pick'
+        action: action === 'select' || action === 'remove' || action === 'close' || action === 'terminate' || action === 'direct-pick' || action === 'move' || action === 'toggle-panels'
           ? action
           : 'cancel',
         candidateId: event.data.picker?.candidateId ?? null,

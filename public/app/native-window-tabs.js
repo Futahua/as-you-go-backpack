@@ -92,6 +92,10 @@ export function installNativeWindowTabs({ document, header, host, bounds, prepar
       if (!['success', 'action'].includes(session.outcome)) throw new Error('Window list could not be loaded');
       const picked = session.outcome === 'action' ? session.action : await session.actionPromise;
       if (disposed || picked?.action === 'cancel') return;
+      if (picked?.action === 'toggle-panels') {
+        await request('pane-window-toggle-panels', { groupId: sliceId });
+        return;
+      }
       const pickedCandidate = session.candidates?.find(candidate => candidate.id === picked?.candidateId);
       const retained = tabs.find(tab => ('pane:' + tab.id === picked?.candidateId)
         || (tab.windowInstanceId && tab.windowInstanceId === pickedCandidate?.windowInstanceId));
